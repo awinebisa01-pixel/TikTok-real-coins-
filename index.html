@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recharge - TikTok</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f2f2f2; }
+        .tiktok-logo { filter: drop-shadow(2px 0px 0px #FD3E6E) drop-shadow(-2px 0px 0px #20D5EC); }
+        .receipt-line { border-bottom: 1px solid #f3f4f6; padding: 14px 0; }
+    </style>
+</head>
+<body class="flex justify-center">
+
+<div id="app" class="w-full max-w-md min-h-screen bg-white shadow-xl flex flex-col relative overflow-x-hidden">
+    
+    <header class="flex items-center justify-between p-4 bg-white sticky top-0 z-10 border-b">
+        <div class="flex items-center gap-4">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+            <h1 class="text-lg font-bold">Get Coins</h1>
+        </div>
+        <div class="flex gap-4">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2" stroke-linecap="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+    </header>
+
+    <div class="p-4 bg-white border-b">
+        <div class="flex items-center gap-3 bg-gray-50 border border-gray-100 rounded-xl p-3">
+            <img src="https://www.edigitalagency.com.au/wp-content/uploads/TikTok-logo-PNG.png" class="w-6 tiktok-logo" alt="logo">
+            <input type="text" v-model="username" placeholder="Enter username" class="bg-transparent outline-none w-full font-medium text-sm">
+        </div>
+    </div>
+
+    <main class="p-4">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-gray-400 text-xs font-bold uppercase tracking-wider">Recharge</h2>
+            <span class="text-[10px] text-red-500 font-bold italic">Save ~25% on fees ⓘ</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+            <div v-for="pkg in packages" :key="pkg.coins" 
+                 @click="selectPackage(pkg)"
+                 :class="selectedPkg === pkg ? 'border-red-500 bg-red-50' : 'border-gray-100'"
+                 class="border-2 py-4 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all">
+                <div class="flex items-center gap-1">
+                    <div class="w-4 h-4 bg-yellow-400 rounded-full flex items-center justify-center border border-yellow-500">
+                        <span class="text-white font-black text-[9px]">C</span>
+                    </div>
+                    <span class="font-extrabold text-lg">{{ pkg.coins }}</span>
+                </div>
+                <p class="text-gray-400 text-[11px] font-bold mt-0.5">{{ pkg.price ? '$' + pkg.price : 'Custom' }}</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-auto p-4 bg-white border-t sticky bottom-0">
+        <div class="flex justify-center gap-4 mb-4 opacity-30 grayscale items-center scale-90">
+            <span class="text-[9px] font-black italic text-blue-800">VISA</span>
+            <div class="flex"><div class="w-2.5 h-2.5 bg-red-500 rounded-full"></div><div class="w-2.5 h-2.5 bg-yellow-500 rounded-full -ml-1"></div></div>
+            <span class="text-[9px] font-bold text-gray-700 uppercase">Discover</span>
+        </div>
+        <button @click="openPayment" :disabled="!selectedPkg"
+                class="w-full py-4 rounded-xl font-bold text-white text-lg transition-all active:scale-95"
+                :class="selectedPkg ? 'bg-red-500 shadow-lg shadow-red-100' : 'bg-gray-200 text-gray-400'">
+            Buy now
+        </button>
+    </footer>
+
+    <div v-if="modal !== 'idle'" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 flex items-end sm:items-center justify-center">
+        
+        <div v-if="modal === 'custom'" class="bg-white w-full max-w-md rounded-t-3xl p-6 pb-10 animate-in slide-in-from-bottom">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">Custom Amount</h3>
+                <button @click="modal = 'idle'" class="text-gray-300"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            </div>
+            <p class="text-gray-400 text-xs mb-2 uppercase font-bold">Enter coins (min 30)</p>
+            <div class="flex items-center gap-3 border-b-2 border-red-500 py-3 mb-8">
+                <div class="w-6 h-6 bg-yellow-400 rounded-full flex items-center justify-center font-black text-white text-xs">C</div>
+                <input type="number" v-model="customInput" placeholder="0" class="text-3xl font-bold outline-none w-full">
+            </div>
+            <button @click="confirmCustom" class="w-full py-4 bg-red-500 text-white rounded-xl font-bold text-lg">Next</button>
+        </div>
+
+        <div v-if="modal === 'payment'" class="bg-white w-full max-w-md rounded-t-3xl p-6 pb-10">
+            <h3 class="text-xl font-bold mb-6">Payment method</h3>
+            <div class="space-y-4">
+                <div v-for="method in paymentMethods" @click="selectedMethod = method"
+                     class="flex items-center justify-between p-4 border rounded-2xl cursor-pointer transition-all"
+                     :class="selectedMethod === method ? 'border-red-500 bg-red-50' : 'border-gray-100'">
+                    <div class="flex items-center gap-4">
+                        <span class="text-xl">{{ method.icon }}</span>
+                        <span class="font-bold">{{ method.name }}</span>
+                    </div>
+                    <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center" :class="selectedMethod === method ? 'border-red-500' : 'border-gray-200'">
+                        <div v-if="selectedMethod === method" class="w-2.5 h-2.5 bg-red-500 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+            <button @click="processPayment" class="w-full mt-8 py-4 bg-black text-white rounded-xl font-bold">Pay Now</button>
+        </div>
+
+        <div v-if="modal === 'receipt'" class="bg-white w-full max-w-md h-[90vh] rounded-t-[40px] flex flex-col p-8 overflow-y-auto animate-in slide-in-from-bottom duration-500">
+            <h2 class="text-center text-[26px] font-extrabold mb-10">Transfer details</h2>
+            
+            <div class="receipt-line flex justify-between items-start">
+                <span class="text-gray-400 font-medium">LIVE rewards transfer to<br>TikTok</span>
+                <span class="font-bold text-right">@{{ username || 'lilymacedo1' }}</span>
+            </div>
+
+            <div class="receipt-line flex justify-between">
+                <span class="text-gray-400 font-medium">Amount</span>
+                <span class="font-bold uppercase">USD {{ formatPrice(finalPrice) }}</span>
+            </div>
+
+            <div class="receipt-line flex justify-between items-center py-6">
+                <span class="text-gray-400 font-medium">Status</span>
+                <span class="bg-[#4D8045] text-white px-4 py-1.5 rounded-full text-[13px] font-semibold">Withdrawal complete</span>
+            </div>
+
+            <div class="receipt-line flex justify-between">
+                <span class="text-gray-400 font-medium">Payment method</span>
+                <span class="font-bold">TikTok(@{{ username || 'lilymacedo11' }})</span>
+            </div>
+
+            <div class="receipt-line flex justify-between">
+                <span class="text-gray-400 font-medium">Service fee</span>
+                <span class="font-bold">30.00 USD</span>
+            </div>
+
+            <div class="receipt-line flex justify-between">
+                <span class="text-gray-400 font-medium">Amount you receive</span>
+                <span class="font-bold">{{ formatPrice(finalPrice - 30) }} USD</span>
+            </div>
+
+            <div class="receipt-line flex justify-between">
+                <span class="text-gray-400 font-medium">Date and time</span>
+                <span class="font-bold">{{ currentDateTime }}</span>
+            </div>
+
+            <div class="receipt-line border-none flex justify-between">
+                <span class="text-gray-400 font-medium">Request ID</span>
+                <span class="font-bold">3690967545822</span>
+            </div>
+
+            <button @click="modal = 'idle'" class="mt-auto w-full py-5 bg-[#FE2C55] text-white rounded-2xl font-bold text-lg active:scale-95 transition-all">
+                Back to reward
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+    data() {
+        return {
+            username: '',
+            selectedPkg: null,
+            modal: 'idle',
+            customInput: '',
+            selectedMethod: null,
+            finalPrice: 0,
+            paymentMethods: [
+                { name: 'Credit Card', icon: '💳' },
+                { name: 'PayPal', icon: '🅿️' },
+                { name: 'Apple Pay', icon: '🍎' }
+            ],
+            packages: [
+                { coins: 30, price: 0.31 },
+                { coins: 350, price: 3.65 },
+                { coins: 700, price: 7.25 },
+                { coins: 1400, price: 14.49 },
+                { coins: 3500, price: 36.20 },
+                { coins: 'Custom', price: null }
+            ],
+            currentDateTime: ''
+        }
+    },
+    methods: {
+        selectPackage(pkg) {
+            if (pkg.coins === 'Custom') {
+                this.modal = 'custom';
+            } else {
+                this.selectedPkg = pkg;
+                this.finalPrice = pkg.price;
+            }
+        },
+        confirmCustom() {
+            if (this.customInput >= 30) {
+                const calculatedPrice = (this.customInput * 0.0103).toFixed(2);
+                this.selectedPkg = { coins: this.customInput, price: calculatedPrice };
+                this.finalPrice = calculatedPrice;
+                this.modal = 'idle';
+            }
+        },
+        openPayment() {
+            this.modal = 'payment';
+        },
+        processPayment() {
+            this.modal = 'receipt';
+            const now = new Date();
+            this.currentDateTime = `${now.getMonth()+1}/${now.getDate()}/${now.getFullYear()}, ${now.getHours()}:${now.getMinutes()}:${now.getSeconds()}`;
+        },
+        formatPrice(val) {
+            return parseFloat(val).toLocaleString(undefined, {minimumFractionDigits: 2});
+        }
+    }
+}).mount('#app')
+</script>
+
+</body>
+</html>
